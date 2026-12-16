@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>수주·수행 프로세스 트래커</title>
+<meta name="description" content="사업 수주부터 프로젝트 수행·종료까지 단계별 업무를 담당자가 완료 처리하면 다음 단계로 넘어가는 워크플로 트래커입니다. 제안, 계약, 수지차, 착수, 진행·종료 다섯 단계의 칸반 보드로 전체 프로젝트 현황을 한눈에 보고, 역할별 내 할 일을 확인합니다. 흰 바탕에 검은 글씨와 빨간 강조색의 시간표 같은 화면입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 업무용 운영 도구, 간결하고 단호하게
+   IDEA: 역(단계)마다 정차하는 열차 시간표 — 프로젝트는 노선 위를 이동한다
+   PICTURE: 5단계 + 종료 칸반 보드, 카드마다 5칸 진행 막대
+   COLOUR and TYPE: 흰 바탕, 검정, 시그널 레드 / Archivo 숫자 + Noto Sans KR
+   LAYOUT: 상단 굵은 룰, 요약 숫자 띠, 내 할 일, 보드, 상세는 우측 패널 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--mut:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e3e3e3,#2a2a2a);--soft:light-dark(#f5f5f4,#171717);--red:#e4002b;--r1:light-dark(#e4002b,#ff4d6a);--r2:light-dark(#1f5fbf,#6ea2f0);--r3:light-dark(#1d7a4d,#4cc28a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}.wrap{max-width:1320px;margin:0 auto}
+button,select,input{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);font-weight:700;cursor:pointer;border-radius:0}
+.btn.pri{background:var(--ink);color:var(--bg)}.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn:focus-visible,select:focus-visible,input:focus-visible,.card:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-top:10px solid var(--ink)}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0;font-weight:800;font-stretch:112%;text-wrap:balance}
+.sub{color:var(--mut);margin:6px 0 0;font-size:15px}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ctl label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:2px}
+select{min-height:44px;border:2px solid var(--ink);background:var(--bg);padding:0 10px;font-size:16px;border-radius:0}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.note b{color:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);margin-top:20px}
+.stat{padding:12px 14px;border-left:1px solid var(--line)}.stat:first-child{border-left:0}
+.stat .n{font-size:clamp(28px,4vw,44px);font-weight:800;font-stretch:112%;line-height:1}
+.stat .l{font-size:13px;color:var(--mut)}
+.stat.now .n{color:var(--red)}
+@media(max-width:600px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat:nth-child(4){border-left:0}.stat:nth-child(n+4){border-top:1px solid var(--line)}}
+</style>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>수주 · 수행 프로세스 트래커</h1>
+      <p class="sub">제안 → 계약 → 수지차 → 착수 → 진행·종료. 담당자가 업무를 완료하면 단계가 자동으로 넘어갑니다.</p>
+    </div>
+    <div class="ctl">
+      <span class="who-me" id="me"></span>
+      <button class="btn" data-act="users" id="usersBtn" hidden>사용자 관리</button>
+      <button class="btn" data-act="rename">이름 변경</button>
+      <button class="btn" data-act="logout">로그아웃</button>
+      <button class="btn pri" data-act="new" id="newBtn">+ 새 프로젝트</button>
+    </div>
+  </div>
+  <div class="note" id="mode">불러오는 중…</div>
+  <div class="stats" id="stats"></div>
+</div></header>
+
+<style>
+.mine{background:var(--soft)}
+.mine h2,.board h2{font-size:22px;margin:0 0 12px;font-weight:800}
+.mine h2 span{color:var(--red)}
+.todo{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.todo li{background:var(--bg);border:1px solid var(--line);border-left:5px solid var(--red);padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.todo .t{font-weight:700;font-size:15px}.todo .m{font-size:13px;color:var(--mut)}
+.todo .btn{min-height:40px;padding:0 12px;font-size:14px;flex:none}
+.empty{color:var(--mut);font-size:15px;padding:8px 0}
+</style>
+<section class="band mine"><div class="wrap">
+  <h2 id="mineH">내 할 일</h2>
+  <ul class="todo" id="todo"></ul>
+</div></section>
+
+<style>
+.cols{display:grid;grid-template-columns:repeat(6,minmax(210px,1fr));gap:0;border-top:2px solid var(--ink)}
+.col{border-left:1px solid var(--line);padding:0 10px 16px;min-height:220px}.col:first-child{border-left:0;padding-left:0}
+.ch{display:flex;justify-content:space-between;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:10px}
+.ch b{font-size:16px}.ch .k{font-size:28px;font-weight:800;font-stretch:112%}
+.ch .i{font-size:12px;color:var(--mut);display:block}
+.card{display:block;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);padding:12px;margin-bottom:10px;cursor:pointer;transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--ink);transform:translateY(-1px)}
+.card .nm{font-weight:800;font-size:16px;line-height:1.3}
+.card .cl{font-size:13px;color:var(--mut)}
+.bar{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:10px 0 8px}
+.bar i{height:6px;background:var(--line);position:relative;overflow:hidden}
+.bar i b{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.bar i.cur b{background:var(--red)}
+.who{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:12px;font-weight:700;padding:1px 7px;border:1.5px solid currentColor;white-space:nowrap;line-height:1.5}
+.tag{font-size:12px;padding:1px 6px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.done-col .card{opacity:.8}
+</style>
+<section class="band board"><div class="wrap">
+  <h2>전체 프로젝트 현황</h2>
+  <div class="scroll"><div class="cols" id="cols"></div></div>
+  <p class="note">화면은 20초마다 자동으로 새로 고쳐집니다.</p>
+</div></section>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20}
+.ov.on{display:block}
+.panel{position:absolute;top:0;right:0;bottom:0;width:min(860px,100%);background:var(--bg);overflow-y:auto;border-left:10px solid var(--ink);animation:sl .2s ease-out}
+@keyframes sl{from{transform:translateX(30px);opacity:.4}}
+.ph{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:20px 20px 14px;border-bottom:2px solid var(--ink);position:sticky;top:0;background:var(--bg);z-index:2}
+.ph h3{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.1;font-weight:800}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut);margin-top:6px}
+.x{min-width:44px;min-height:44px;border:0;background:none;font-size:26px;cursor:pointer;line-height:1}
+.track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:18px 20px 4px;gap:4px}
+.st{border-top:6px solid var(--line);padding-top:6px;font-size:13px}
+.st b{display:block;font-size:15px}.st.ok{border-color:var(--ink)}.st.cur{border-color:var(--red)}.st.cur b{color:var(--red)}
+.stg{padding:14px 20px}
+.stg h4{margin:0 0 6px;font-size:18px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.stg h4 small{font-size:13px;color:var(--mut);font-weight:500}
+.stg.lock{opacity:.55}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mut);font-weight:500;border-bottom:2px solid var(--ink);padding:6px 6px}
+td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top}
+td.a{text-align:right;white-space:nowrap}
+.tn{font-weight:700}.tg{font-size:12px;color:var(--mut)}
+.ok-l{font-size:12px;color:var(--mut);display:block}
+.ok-l b{color:var(--ink)}
+.sbtn{min-height:36px;padding:0 12px;font-size:13px}
+.lk{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;font-size:12px;padding:4px 0;min-height:28px}
+.pf{padding:14px 20px 30px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line)}
+.log{list-style:none;padding:0;margin:0;font-size:13px}.log li{padding:4px 0;border-bottom:1px dashed var(--line)}
+form.f{padding:20px;display:grid;gap:14px;max-width:560px}
+form.f label{display:grid;gap:4px;font-size:14px;font-weight:700}
+form.f input,form.f select{min-height:44px;border:2px solid var(--ink);background:var(--bg);padding:0 10px;font-size:16px;border-radius:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;font-weight:700;z-index:40;display:none;max-width:90vw}
+.toast.on{display:block}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:5.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5em;margin-inline-start:-5.5em;color:var(--mut);font-size:12px}.stack td:empty{display:none}.track{grid-template-columns:repeat(5,minmax(0,1fr));font-size:12px}.st b{font-size:13px}}
+</style>
+<div class="ov" id="ov"><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
+<style>
+.who-me{font-size:14px;font-weight:700;padding:0 4px}.who-me small{display:block;font-weight:500;color:var(--mut);font-size:12px}
+.warn{background:#fff4d6;color:#5a4300;border:1px solid #f0d58a;padding:10px 14px;font-size:14px;margin-top:12px}
+.auth{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;align-items:center;justify-content:center;padding:20px;border-top:10px solid var(--ink)}
+.auth.on{display:flex}.auth .box{width:min(420px,100%)}
+.auth h1{margin-bottom:8px}.auth form{display:grid;gap:12px;margin-top:20px}.auth form[hidden]{display:none}
+.auth label{display:grid;gap:4px;font-size:14px;font-weight:700}
+.auth input{min-height:48px;border:2px solid var(--ink);background:var(--bg);padding:0 12px;font-size:17px;border-radius:0}
+.auth input.code{letter-spacing:8px;font-size:24px;font-weight:800;text-align:center}
+.auth .msg{min-height:22px;font-size:14px;color:var(--red)}.auth .ok{color:var(--r3)}
+.ut select,.ut input{min-height:36px;border:1.5px solid var(--line);background:var(--bg);font-size:14px;padding:0 6px;width:100%}
+.ut td{vertical-align:middle}
+</style>
+<div class="auth" id="auth"><div class="box">
+  <h1>수주 · 수행 프로세스 트래커</h1>
+  <p class="sub" id="authSub">회사 메일로 받은 6자리 코드로 로그인합니다.</p>
+  <form id="f1"><label>회사 메일<input id="em" type="email" autocomplete="email" required></label><button class="btn pri" type="submit">로그인 코드 받기</button></form>
+  <form id="f2" hidden><label>메일로 받은 6자리 코드<input id="cd" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label>
+    <button class="btn pri" type="submit">로그인</button><button class="btn" type="button" id="back">메일 주소 다시 입력</button></form>
+  <div class="msg" id="amsg" role="status"></div>
+</div></div>
+
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script><script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtD=ms=>{const d=new Date(ms);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const won=n=>n?Number(n).toLocaleString('ko-KR')+'원':'';
+const RC={영업:'var(--r1)',사업지원:'var(--r2)'};const rc=r=>RC[r]||'var(--r3)';
+const chips=a=>a.map(r=>`<span class="chip" style="color:${rc(r)}">${esc(r)}</span>`).join('');
+
+let CFG=null,ME=null,projects=[],openId=null,armDel=false,events=[],usersCache=[],view='board';
+const NAMES=()=>CFG.stageNames;
+const stages=p=>CFG.process[p.pm==='out'?'out':'our'].map((tasks,i)=>({name:CFG.stageNames[i],tasks}));
+const cur=p=>{const st=stages(p);for(let i=0;i<st.length;i++)if(st[i].tasks.some(t=>!(p.done||{})[t.id]))return i;return st.length};
+const isAdmin=()=>ME&&ME.role==='관리자';
+const can=t=>!!ME&&!!ME.role&&(isAdmin()||t.main.includes(ME.role));
+
+async function api(path,opt={}){
+  const r=await fetch(path,{method:opt.method||'GET',headers:opt.body?{'content-type':'application/json'}:{},body:opt.body?JSON.stringify(opt.body):undefined,credentials:'same-origin'});
+  let d=null;try{d=await r.json()}catch(e){}
+  if(r.status===401&&!path.startsWith('/api/auth')){showAuth();throw new Error('로그인이 필요합니다')}
+  if(!r.ok)throw new Error((d&&d.error)||('오류 '+r.status));
+  return d;
+}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2800)}
+
+// ── 로그인 ──
+let authEmail='';
+function showAuth(){$('auth').classList.add('on');$('f1').hidden=false;$('f2').hidden=true;$('amsg').textContent='';setTimeout(()=>$('em').focus(),50)}
+$('f1').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;$('amsg').className='msg';$('amsg').textContent='메일을 보내는 중…';
+  try{authEmail=$('em').value.trim();const d=await api('/api/auth/request',{method:'POST',body:{email:authEmail}});
+    $('f1').hidden=true;$('f2').hidden=false;$('amsg').className='msg ok';$('amsg').textContent=d.devCode?`개발 모드 코드: ${d.devCode}`:`${authEmail} 로 코드를 보냈습니다. 10분 안에 입력하세요.`;$('cd').value='';$('cd').focus()}
+  catch(x){$('amsg').className='msg';$('amsg').textContent=x.message}finally{b.disabled=false}});
+$('f2').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;
+  try{await api('/api/auth/verify',{method:'POST',body:{email:authEmail,code:$('cd').value.trim()}});$('auth').classList.remove('on');await boot()}
+  catch(x){$('amsg').className='msg';$('amsg').textContent=x.message}finally{if(b)b.disabled=false}});
+$('back').addEventListener('click',()=>{$('f2').hidden=true;$('f1').hidden=false;$('amsg').textContent=''});
+
+// ── 화면 ──
+function render(){
+  if(!CFG||!ME)return;
+  const N=NAMES();
+  $('me').innerHTML=`${esc(ME.name)}<small>${esc(ME.role||'역할 미지정')} · ${esc(ME.email)}</small>`;
+  $('usersBtn').hidden=!isAdmin();$('newBtn').hidden=!ME.role;
+  $('mode').innerHTML=ME.role?'':`<div class="warn">아직 역할이 지정되지 않아 현황 보기만 가능합니다. 관리자에게 역할 지정을 요청하세요.</div>`;
+  const by=[[],[],[],[],[],[]];projects.forEach(p=>by[cur(p)].push(p));
+  $('stats').innerHTML=[...N,'종료'].map((n,i)=>`<div class="stat ${i<5&&by[i].length?'now':''}"><div class="n">${by[i].length}</div><div class="l">${n}</div></div>`).join('');
+  const todo=[];projects.forEach(p=>{const c=cur(p);if(c>4)return;stages(p)[c].tasks.forEach(t=>{if(!(p.done||{})[t.id]&&can(t))todo.push({p,t,c})})});
+  $('mineH').innerHTML=`내 할 일 · ${esc(ME.role||'역할 미지정')} <span>${todo.length}</span>`;
+  $('todo').innerHTML=todo.length?todo.map(({p,t,c})=>`<li><div><div class="t">${esc(t.t)}</div><div class="m">${esc(p.name)} · ${N[c]} · ${esc(t.when)}</div></div><button class="btn red" data-act="done" data-p="${esc(p.id)}" data-t="${esc(t.id)}">완료</button></li>`).join(''):`<li style="border-left-color:var(--line)"><span class="empty">${ME.role?'현재 진행 단계에서 내 담당 업무가 없습니다.':'역할이 지정되면 담당 업무가 여기에 표시됩니다.'}</span></li>`;
+  $('cols').innerHTML=[...N,'종료'].map((n,i)=>`<div class="col ${i===5?'done-col':''}"><div class="ch"><div><b>${i<5?(i+1)+'. ':''}${n}</b><span class="i">${['영업 주관','영업 주관','영업·사업지원','PM / 센터장 주관','PM / 외주PM 주관','완료된 프로젝트'][i]}</span></div><span class="k">${by[i].length}</span></div>${by[i].map(card).join('')||'<div class="empty">없음</div>'}</div>`).join('');
+  if(openId&&view==='detail')detail();
+}
+function card(p){
+  const st=stages(p),c=cur(p),d=p.done||{};
+  const bars=st.map((s,i)=>{const k=s.tasks.filter(t=>d[t.id]).length;return `<i class="${i===c?'cur':''}"><b style="width:${Math.round(k/s.tasks.length*100)}%"></b></i>`}).join('');
+  let who='';if(c<5){const cnt={};st[c].tasks.filter(t=>!d[t.id]).forEach(t=>t.main.forEach(r=>cnt[r]=(cnt[r]||0)+1));who=Object.entries(cnt).map(([r,k])=>`<span class="chip" style="color:${rc(r)}">${esc(r)} ${k}</span>`).join('')}
+  return `<button class="card" data-act="open" data-p="${esc(p.id)}"><div class="nm">${esc(p.name)}</div><div class="cl">${esc(p.client)} · <span class="tag">PM ${p.pm==='out'?'외주':'당사'}</span></div><div class="bar">${bars}</div><div class="who">${who||'<span class="tag">종료</span>'}</div></button>`;
+}
+const ACT={done:'완료',skip:'해당 없음',undo:'되돌리기',create:'프로젝트 등록'};
+function detail(){
+  const p=projects.find(x=>x.id===openId);if(!p){close();return}
+  const st=stages(p),c=cur(p),d=p.done||{},N=NAMES();
+  const tname=id=>{for(const s of st)for(const t of s.tasks)if(t.id===id)return t.t;return id||''};
+  $('panel').innerHTML=`<div class="ph"><div><h3>${esc(p.name)}</h3><div class="meta"><span>${esc(p.client)}</span><span>PM ${p.pm==='out'?'외주':'당사'}${p.pmName?' · '+esc(p.pmName):''}</span>${p.amount?`<span>${esc(won(p.amount))}</span>`:''}${p.start?`<span>착수 ${esc(p.start)}</span>`:''}</div></div><button class="x" data-act="close" aria-label="닫기">×</button></div>
+  <div class="track">${st.map((s,i)=>{const k=s.tasks.filter(t=>d[t.id]).length;return `<div class="st ${i<c?'ok':i===c?'cur':''}"><b>${i+1}. ${s.name}</b>${k}/${s.tasks.length}</div>`}).join('')}</div>
+  ${st.map((s,i)=>`<div class="stg ${i>c?'lock':''}"><h4>${i+1}. ${s.name} <small>${i<c?'완료':i===c?'진행 중':'이전 단계 완료 후 열림'}</small></h4>
+   <table class="stack"><thead><tr><th>업무</th><th>시기</th><th>주담당</th><th>부담당</th><th>상태</th></tr></thead><tbody>
+   ${s.tasks.map(t=>{const x=d[t.id];let a;
+     if(x)a=`<span class="ok-l">${x.skip?'해당 없음':'완료'} · <b>${esc(x.by)}</b> · ${fmtD(x.at)}</span>${(isAdmin()||x.by===ME.name)?`<button class="lk" data-act="undo" data-p="${esc(p.id)}" data-t="${esc(t.id)}">되돌리기</button>`:''}`;
+     else if(i===c)a=can(t)?`<button class="btn red sbtn" data-act="done" data-p="${esc(p.id)}" data-t="${esc(t.id)}">완료</button>${t.opt?` <button class="lk" data-act="skip" data-p="${esc(p.id)}" data-t="${esc(t.id)}">해당 없음</button>`:''}`:`<span class="ok-l">${esc(t.main.join('·'))} 대기</span>`;
+     else a='<span class="ok-l">대기</span>';
+     return `<tr><td><div class="tn">${esc(t.t)}</div><div class="tg">${esc(t.g)}</div></td><td>${esc(t.when)}</td><td>${chips(t.main)}</td><td>${esc(t.sub)}</td><td class="a">${a}</td></tr>`}).join('')}
+   </tbody></table></div>`).join('')}
+  <div class="stg"><h4>처리 이력</h4>${events.length?`<ul class="log">${events.map(e=>`<li>${fmtD(e.at)} · ${esc(e.task_id?tname(e.task_id)+' ':'')}${esc(ACT[e.action]||e.action)} · <b>${esc(e.user_name)}</b> (${esc(e.role)})</li>`).join('')}</ul>`:'<div class="empty">아직 처리된 업무가 없습니다.</div>'}</div>
+  <div class="pf"><span class="note">완료 버튼은 내 역할이 주담당인 업무에만 보입니다.</span>${isAdmin()?`<button class="btn" data-act="del" data-p="${esc(p.id)}">${armDel?'정말 삭제할까요?':'프로젝트 삭제'}</button>`:''}</div>`;
+}
+async function loadEvents(){if(!openId)return;try{events=await api(`/api/projects/${encodeURIComponent(openId)}/events`)}catch(e){events=[]}}
+function close(){openId=null;armDel=false;view='board';$('ov').classList.remove('on')}
+function newForm(){
+  view='form';
+  $('panel').innerHTML=`<div class="ph"><div><h3>새 프로젝트 등록</h3><div class="meta">RFP 수령 시점에 등록하면 제안 단계부터 시작합니다.</div></div><button class="x" data-act="close" aria-label="닫기">×</button></div>
+  <form class="f" id="nf"><label>프로젝트명<input name="name" required maxlength="80"></label><label>고객사<input name="client" required maxlength="60"></label>
+  <label>PM 구분<select name="pm"><option value="our">당사 PM</option><option value="out">외주 PM</option></select></label>
+  <label>PM 이름 (선택)<input name="pmName" maxlength="30"></label><label>계약(예상) 금액, 원 (선택)<input name="amount" inputmode="numeric" pattern="[0-9,]*"></label>
+  <label>착수 예정일 (선택)<input name="start" type="date"></label><button class="btn pri" type="submit">등록</button></form>`;
+  $('ov').classList.add('on');
+  $('nf').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);
+    try{await api('/api/projects',{method:'POST',body:Object.fromEntries(f)});close();toast('프로젝트가 등록되었습니다');await refresh()}catch(x){toast(x.message)}});
+}
+function textForm(title,label,value,onSave){
+  view='form';
+  $('panel').innerHTML=`<div class="ph"><div><h3>${esc(title)}</h3></div><button class="x" data-act="close" aria-label="닫기">×</button></div>
+  <form class="f" id="tf"><label>${esc(label)}<input name="v" required maxlength="30"></label><button class="btn pri" type="submit">저장</button></form>`;
+  $('ov').classList.add('on');const inp=$('tf').querySelector('input');inp.value=value;inp.focus();
+  $('tf').addEventListener('submit',async e=>{e.preventDefault();try{await onSave(inp.value.trim());close()}catch(x){toast(x.message)}});
+}
+async function usersView(){
+  view='users';
+  try{usersCache=await api('/api/users')}catch(x){toast(x.message);return}
+  const opts=r=>['',...CFG.roles].map(o=>`<option value="${esc(o)}" ${o===r?'selected':''}>${o?esc(o):'역할 미지정'}</option>`).join('');
+  const pending=usersCache.filter(u=>!u.role&&u.active).length;
+  $('panel').innerHTML=`<div class="ph"><div><h3>사용자 관리</h3><div class="meta"><span>@${esc(CFG.domain)} 메일로 처음 로그인하면 자동 등록됩니다.</span>${pending?`<span style="color:var(--red)">역할 지정 대기 ${pending}명</span>`:''}</div></div><button class="x" data-act="close" aria-label="닫기">×</button></div>
+  <div class="stg"><table class="stack ut"><thead><tr><th>이름</th><th>메일</th><th>역할</th><th>상태</th><th>최근 로그인</th></tr></thead><tbody>
+  ${usersCache.map(u=>`<tr><td><input data-uf="name" data-id="${u.id}" value="${esc(u.name)}" maxlength="30"></td><td>${esc(u.email)}</td>
+   <td><select data-uf="role" data-id="${u.id}" ${u.id===ME.id?'disabled':''}>${opts(u.role)}</select></td>
+   <td><select data-uf="active" data-id="${u.id}" ${u.id===ME.id?'disabled':''}><option value="1" ${u.active?'selected':''}>사용</option><option value="0" ${u.active?'':'selected'}>중지</option></select></td>
+   <td>${u.last_login?fmtD(u.last_login):'-'}</td></tr>`).join('')}
+  </tbody></table><p class="note">역할을 바꾸면 바로 저장됩니다. 중지하면 그 사람은 즉시 로그아웃됩니다.</p></div>`;
+  $('ov').classList.add('on');
+}
+$('panel').addEventListener('change',async e=>{
+  const el=e.target.closest('[data-uf]');if(!el)return;
+  const f=el.dataset.uf,id=el.dataset.id;let v=el.value;if(f==='active')v=v==='1';
+  try{await api('/api/users/'+id,{method:'PATCH',body:{[f]:v}});toast('저장했습니다');if(Number(id)===ME.id&&f==='name'){ME.name=v;render()}}
+  catch(x){toast(x.message);usersView()}
+});
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b){if(e.target.id==='ov')close();return}
+  const a=b.dataset.act,pid=b.dataset.p,tid=b.dataset.t;
+  if(a==='new')return newForm();
+  if(a==='close')return close();
+  if(a==='users')return usersView();
+  if(a==='rename')return textForm('이름 변경','화면과 처리 이력에 표시될 이름',ME.name,async v=>{await api('/api/me',{method:'PATCH',body:{name:v}});ME.name=v;render();toast('이름을 바꿨습니다')});
+  if(a==='logout'){try{await api('/api/auth/logout',{method:'POST',body:{}})}catch(x){}ME=null;projects=[];showAuth();return}
+  if(a==='open'){openId=pid;armDel=false;view='detail';events=[];$('ov').classList.add('on');detail();$('panel').scrollTop=0;await loadEvents();if(view==='detail')detail();return}
+  if(a==='done'||a==='skip'||a==='undo'){b.disabled=true;
+    try{const r=await api(`/api/projects/${encodeURIComponent(pid)}/tasks/${encodeURIComponent(tid)}`,{method:'POST',body:{action:a}});
+      const N=NAMES();toast(a==='undo'?'되돌렸습니다':r.after>r.before?(r.after>4?'모든 업무 완료 — 프로젝트 종료':`${N[r.before]} 단계 완료 → ${N[r.after]} 단계로 이동`):'완료 처리되었습니다')}
+    catch(x){toast(x.message)}
+    await refresh();if(openId===pid){await loadEvents();if(view==='detail')detail()}return}
+  if(a==='del'){if(!armDel){armDel=true;detail();return}
+    try{await api('/api/projects/'+encodeURIComponent(pid),{method:'DELETE'});close();toast('삭제했습니다');await refresh()}catch(x){toast(x.message)}}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('auth').classList.contains('on'))close()});
+
+async function refresh(){if(!ME)return;try{projects=await api('/api/projects');render()}catch(e){}}
+async function boot(){
+  try{
+    if(!CFG)CFG=await api('/api/config');
+    $('em').placeholder='이름@'+CFG.domain;$('authSub').textContent=`@${CFG.domain} 메일로 받은 6자리 코드로 로그인합니다.`;
+    ME=await api('/api/me');
+  }catch(e){if(!ME)showAuth();return}
+  await refresh();
+}
+setInterval(()=>{if(document.visibilityState==='visible'&&view!=='users'&&view!=='form')refresh()},20000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
+boot();
+}
+</script>
+</body>
+</html>
