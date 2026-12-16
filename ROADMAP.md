@@ -38,8 +38,8 @@ org Cloudflare 계정으로 GH Actions 배포 · `https://bpm.didim.app` 스모�
 - [x] `.github/workflows/deploy.yml` (schema remote → wrangler deploy → curl smoke)
 - [x] Repo Secrets `CLOUDFLARE_API_TOKEN` · `CLOUDFLARE_ACCOUNT_ID` (org 계정)
 - [~] `bpm.didim.app` DNS/HTTPS 안정 확인 — 배포 워크플로 스모크 기준; DNS 잔여면 운영 티켓
-- [ ] 로그인 코드 메일 발송 채널 확정·동작 (CF Email 또는 Resend) — 별도/후속
-- [ ] `ADMIN_EMAILS` 실목록 확정 후 첫 로그인 admin — 별도/후속
+- [x] 로그인 코드 메일 발송 채널 확정·동작 — Cloudflare Email (`[[send_email]]`)
+- [x] `ADMIN_EMAILS` 실목록 — `suyoo@didim.com`, `shkim@didim.com`
 
 ---
 
@@ -57,8 +57,8 @@ org Cloudflare 계정으로 GH Actions 배포 · `https://bpm.didim.app` 스모�
 
 ## M3 — 메일·admin 운영 마무리
 
-- [ ] 발신 도메인·벤더(CF Email Paid vs Resend) Eric 선택·시크릿/바인딩
-- [ ] 실 `ADMIN_EMAILS` 반영·관리자 온보딩
+- [x] 발신 도메인·벤더 — Cloudflare Email (`[[send_email]]` name=`EMAIL`); `MAIL_FROM=noreply@didim.com`
+- [x] 실 `ADMIN_EMAILS` 반영 — `suyoo@didim.com`, `shkim@didim.com`
 - [ ] (선택) Zero Trust Access — Exclude 기본; 필요 시 별도 티켓
 
 ---

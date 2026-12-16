@@ -20,16 +20,15 @@ custom_domain = true
 [vars]
 # 로그인 허용 도메인 (이 도메인 메일 주소만 로그인 가능)
 ALLOWED_DOMAIN = "didim.com"
-# 처음부터 관리자로 지정할 메일 주소 (쉼표로 여러 개) — 실목록은 별도 티켓에서 확정
-ADMIN_EMAILS = "admin@didim.com"
-# 로그인 코드 메일의 발신 주소 (Cloudflare Email Service 또는 Resend에 등록된 도메인이어야 함)
+# 처음부터 관리자로 지정할 메일 주소 (쉼표로 여러 개)
+ADMIN_EMAILS = "suyoo@didim.com, shkim@didim.com"
+# 로그인 코드 메일의 발신 주소 (Cloudflare Email Service에 등록된 도메인이어야 함)
 MAIL_FROM = "noreply@didim.com"
 MAIL_FROM_NAME = "수주·수행 트래커"
+# DEV_SHOW_CODE — 로컬 `.dev.vars` 전용. 프로덕션 [vars]에 넣지 말 것.
 
-# ── 메일 발송 방법 (둘 중 하나) ─────────────────────────────
-# A) Cloudflare Email Service: 아래 블록 주석을 풀고, 발신 도메인을 Email Service에 등록하세요.
-#    Workers 무료 플랜에서는 '인증된 수신 주소'로만 발송되므로 사내 전 직원 대상이면 Workers Paid 플랜이 필요합니다.
-# [[send_email]]
-# name = "EMAIL"
-#
-# B) Resend: npx wrangler secret put RESEND_API_KEY  (A가 설정돼 있지 않으면 B를 사용)
+# ── 메일 발송: Cloudflare Email Service (`env.EMAIL`) ────────
+# Workers 무료 플랜은 인증된 수신 주소만; 사내 전 직원이면 Paid 필요할 수 있음.
+# 대체: Resend — `npx wrangler secret put RESEND_API_KEY` (EMAIL 바인딩 없을 때)
+[[send_email]]
+name = "EMAIL"
