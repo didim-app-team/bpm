@@ -21,39 +21,29 @@
 
 준비: Node.js 18 이상, Cloudflare 계정
 
+### GitHub Actions (권장)
+
+워크플로: `.github/workflows/deploy.yml` (`main` push · `workflow_dispatch`).  
+Repo Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (org Cloudflare, factory와 동일 계정).
+
+배포 순서: D1 `schema.sql` remote 적용 → Worker deploy → `https://bpm.didim.app/` smoke.
+
+### Local
+
 ```bash
 npm install
-npx wrangler login
+npx wrangler login   # 또는 CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID
 
-# 1) D1 데이터베이스 만들기 → 출력되는 database_id 를 wrangler.toml 에 붙여넣기
-npx wrangler d1 create project-tracker-db
-
-# 2) 테이블 만들기
+# D1·database_id 는 이미 wrangler.toml 에 반영됨. 스키마만 적용:
 npm run db:init
-```
 
-3) `wrangler.toml`의 `[vars]` 수정
-- `ADMIN_EMAILS`: 처음부터 관리자가 될 메일 주소 (예: `shkim@didim.com`)
-- `MAIL_FROM`: 로그인 코드 메일의 발신 주소
-
-4) 메일 발송 설정 (둘 중 하나)
-
-**A. Cloudflare Email Service**
-- Cloudflare 대시보드에서 발신 도메인(didim.com 또는 하위 도메인)을 Email Service에 등록합니다.
-- `wrangler.toml`의 `[[send_email]]` 블록 주석을 풉니다.
-- Workers **무료 플랜에서는 '인증된 수신 주소'로만 발송**됩니다. 사내 전 직원이 쓰려면 Workers Paid 플랜이 필요합니다.
-
-**B. Resend (외부 메일 API)**
-- resend.com에서 발신 도메인을 인증하고 API 키를 발급받습니다.
-- `npx wrangler secret put RESEND_API_KEY`
-- A가 설정돼 있지 않으면 자동으로 B를 사용합니다.
-
-```bash
-# 5) 배포
+# vars: ADMIN_EMAILS / MAIL_FROM 필요 시 wrangler.toml 수정
 npm run deploy
 ```
 
-배포가 끝나면 `https://project-tracker.<계정>.workers.dev` 주소가 나옵니다. 회사 도메인(예: `tracker.didim.com`)을 쓰려면 Cloudflare 대시보드의 Worker 설정 → Domains & Routes에서 연결합니다.
+프로덕션: **https://bpm.didim.app** (`wrangler.toml` `[[routes]]` custom_domain).
+
+메일 발송(선택, 별도 티켓): Cloudflare Email(`[[send_email]]`) 또는 `npx wrangler secret put RESEND_API_KEY`.
 
 ## 처음 사용
 

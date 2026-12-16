@@ -1,5 +1,5 @@
 -- 수주·수행 프로세스 트래커 D1 스키마
--- 적용: npx wrangler d1 execute project-tracker-db --remote --file=./schema.sql
+-- 적용: npx wrangler d1 execute bpm --remote --file=./schema.sql
 
 CREATE TABLE IF NOT EXISTS users (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
