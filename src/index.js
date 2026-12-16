@@ -62,8 +62,14 @@ async function sendMail(env, to, subject, text, html) {
   const from = env.MAIL_FROM;
   const fromName = env.MAIL_FROM_NAME || '수주·수행 트래커';
   if (env.EMAIL) {
-    // Cloudflare Email Service (send_email 바인딩)
-    await env.EMAIL.send({ to, from: { email: from, name: fromName }, subject, text, html });
+    // Cloudflare Email Service (send_email 바인딩) — structured API
+    await env.EMAIL.send({
+      to,
+      from: fromName ? { email: from, name: fromName } : from,
+      subject,
+      text,
+      html,
+    });
     return 'cloudflare';
   }
   if (env.RESEND_API_KEY) {
@@ -119,16 +125,13 @@ async function requestCode(req, env) {
   let via;
   try { via = await sendMail(env, email, subject, text, html); }
   catch (e) {
-    const code = e && typeof e === 'object' && 'code' in e ? String(e.code) : '';
-    console.error('mail error', code || '', e);
+    const code = e && typeof e === 'object' && e.code != null ? String(e.code) : '';
+    const detail = code || (e instanceof Error ? e.message : String(e));
+    console.error('mail error', detail, e);
     await env.DB.prepare('DELETE FROM login_codes WHERE email = ?').bind(email).run();
-    // code는 CF Email Service 진단용(E_*); 본문/주소는 넣지 않음
-    return fail(
-      code
-        ? `메일을 보내지 못했습니다 (${code}). 관리자에게 문의하세요`
-        : '메일을 보내지 못했습니다. 관리자에게 문의하세요',
-      502,
-    );
+    // CF Email 진단 토큰만(짧게); 수신자·본문은 넣지 않음
+    const hint = String(detail).replace(/\s+/g, ' ').slice(0, 120);
+    return fail(`메일을 보내지 못했습니다 (${hint}). 관리자에게 문의하세요`, 502);
   }
   return json({ ok: true, ...(via === 'dev' ? { devCode: code } : {}) });
 }
