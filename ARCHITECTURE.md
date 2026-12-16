@@ -65,7 +65,7 @@
 | --- | --- |
 | `ALLOWED_DOMAIN` | 로그인 메일 도메인 |
 | `ADMIN_EMAILS` | 쉼표 구분; 첫 로그인 시 관리자 |
-| `MAIL_FROM` / `MAIL_FROM_NAME` | 코드 메일 From |
+| `MAIL_FROM` / `MAIL_FROM_NAME` | 코드 메일 From (정본 `hitl@didim.app`, org HITL) |
 | `EMAIL` (binding) | Cloudflare Email Service |
 | `RESEND_API_KEY` (secret) | Resend 대체 |
 | `DEV_SHOW_CODE` | 로컬만; 응답에 `devCode` (배포 금지) |
