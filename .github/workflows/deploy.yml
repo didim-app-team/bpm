@@ -1,0 +1,59 @@
+# bpm Worker → Cloudflare (bpm.didim.app)
+# Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+# Manual: gh workflow run deploy.yml
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22.19"
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Apply D1 schema
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          EXPECTED_ACCOUNT_ID="296b8a20c1e51936943b875598e3cee0"
+          echo "ACCOUNT_ID len=${#CLOUDFLARE_ACCOUNT_ID} prefix=${CLOUDFLARE_ACCOUNT_ID:0:8}"
+          if [[ "${CLOUDFLARE_ACCOUNT_ID}" != "${EXPECTED_ACCOUNT_ID}" ]]; then
+            echo "::error::CLOUDFLARE_ACCOUNT_ID mismatch (expected ${EXPECTED_ACCOUNT_ID})"
+            exit 1
+          fi
+          npx --yes wrangler@4.173.0 whoami
+          npx --yes wrangler@4.173.0 d1 execute bpm --remote --file=./schema.sql
+
+      - name: Deploy Worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.173.0"
+          command: deploy --config wrangler.toml
+
+      - name: Smoke
+        run: |
+          curl -fsS --retry 8 --retry-all-errors --retry-delay 3 \
+            -o /dev/null -w "%{http_code}\n" https://bpm.didim.app/
