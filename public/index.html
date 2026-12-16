@@ -190,10 +190,10 @@ function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clear
 // ── 로그인 ──
 let authEmail='';
 function showAuth(){$('auth').classList.add('on');$('f1').hidden=false;$('f2').hidden=true;$('amsg').textContent='';setTimeout(()=>$('em').focus(),50)}
-$('f1').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;$('amsg').className='msg';$('amsg').textContent='메일을 보내는 중…';
+$('f1').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;$('amsg').className='msg';$('amsg').textContent='메일을 보내는 중…';
   try{authEmail=$('em').value.trim();const d=await api('/api/auth/request',{method:'POST',body:{email:authEmail}});
     $('f1').hidden=true;$('f2').hidden=false;$('amsg').className='msg ok';$('amsg').textContent=d.devCode?`개발 모드 코드: ${d.devCode}`:`${authEmail} 로 코드를 보냈습니다. 10분 안에 입력하세요.`;$('cd').value='';$('cd').focus()}
-  catch(x){$('amsg').className='msg';$('amsg').textContent=x.message}finally{b.disabled=false}});
+  catch(x){$('amsg').className='msg';$('amsg').textContent=x.message}finally{if(b)b.disabled=false}});
 $('f2').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;
   try{await api('/api/auth/verify',{method:'POST',body:{email:authEmail,code:$('cd').value.trim()}});$('auth').classList.remove('on');await boot()}
   catch(x){$('amsg').className='msg';$('amsg').textContent=x.message}finally{if(b)b.disabled=false}});

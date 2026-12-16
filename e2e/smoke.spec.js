@@ -30,6 +30,28 @@ test.describe('local smoke (DEV_SHOW_CODE)', () => {
     await expect(page.getByRole('heading', { name: /내 할 일/ })).toBeVisible();
   });
 
+  test('f1→f2 on Enter and submitter-null SubmitEvent', async ({ page }) => {
+    const email = e2eEmail();
+    await page.goto('/');
+    await expect(page.locator('#auth')).toHaveClass(/on/);
+    await page.locator('#em').fill(email);
+    await page.locator('#em').press('Enter');
+    await expect(page.locator('#f2')).toBeVisible();
+    await expect(page.locator('#f1')).toBeHidden();
+    await expect(page.locator('#amsg')).toContainText(/개발 모드 코드/);
+
+    // 재요청 쿨다운 회피용 새 주소 + submitter 없는 SubmitEvent (Enter/일부 UA 회귀)
+    const email2 = e2eEmail();
+    await page.locator('#back').click();
+    await page.locator('#em').fill(email2);
+    await page.evaluate(() => {
+      const f = document.getElementById('f1');
+      f.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true, submitter: null }));
+    });
+    await expect(page.locator('#f2')).toBeVisible();
+    await expect(page.locator('#amsg')).toContainText(/개발 모드 코드/);
+  });
+
   test('API config is reachable without auth', async ({ request }) => {
     const res = await request.get('/api/config');
     expect(res.ok()).toBeTruthy();

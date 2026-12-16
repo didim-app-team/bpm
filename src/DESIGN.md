@@ -37,6 +37,7 @@ npm run test:e2e        # Playwright (로그인 DEV_SHOW_CODE + 현황 보드)
 ```
 
 로컬 메일 없이: `.dev.vars`에 `DEV_SHOW_CODE=1` + `ADMIN_EMAILS=…` (README quickstart).  
+`DEV_SHOW_CODE=1`이면 `sendMail`이 EMAIL/Resend보다 **먼저** `dev`를 반환한다(프로덕션 `[vars]`에 넣지 말 것).  
 E2E는 webServer `cwd`를 repo root로 두고 `.dev.vars`·`db:init:local`·`wrangler dev --config ./wrangler.toml`를 기동한다  
 (`playwright test -c e2e/…` 기본 cwd는 `e2e/`라 root로 고정하지 않으면 `DEV_SHOW_CODE`가 안 먹음).  
 (공장 트리 아래에 checkout된 경우 상위 `.wrangler/deploy` 리다이렉트를 피하려면 `--config` 유지.)

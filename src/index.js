@@ -61,6 +61,8 @@ const adminEmails = (env) => (env.ADMIN_EMAILS || '').split(',').map((s) => s.tr
 async function sendMail(env, to, subject, text, html) {
   const from = env.MAIL_FROM;
   const fromName = env.MAIL_FROM_NAME || '수주·수행 트래커';
+  // 로컬 `.dev.vars` — EMAIL/Resend 바인딩보다 우선 (e2e·메일 없이 코드 표시)
+  if (env.DEV_SHOW_CODE === '1') return 'dev';
   if (env.EMAIL) {
     // Cloudflare Email Service (send_email 바인딩) — structured API
     await env.EMAIL.send({
@@ -81,7 +83,6 @@ async function sendMail(env, to, subject, text, html) {
     if (!r.ok) throw new Error('Resend 발송 실패: ' + r.status + ' ' + (await r.text()).slice(0, 200));
     return 'resend';
   }
-  if (env.DEV_SHOW_CODE === '1') return 'dev';   // 로컬 개발 전용: 메일 대신 화면에 코드 표시
   throw new Error('메일 발송 설정이 없습니다 (send_email 바인딩 또는 RESEND_API_KEY 필요)');
 }
 
