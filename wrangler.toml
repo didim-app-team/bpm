@@ -23,7 +23,7 @@ ALLOWED_DOMAIN = "didim.com"
 # 처음부터 관리자로 지정할 메일 주소 (쉼표로 여러 개)
 ADMIN_EMAILS = "suyoo@didim.com, shkim@didim.com"
 # 로그인 코드 메일의 발신 주소 (Email Service 온보딩 도메인 — org는 didim.app)
-MAIL_FROM = "noreply@didim.app"
+MAIL_FROM = "hitl@didim.app"
 MAIL_FROM_NAME = "수주·수행 트래커"
 # DEV_SHOW_CODE — 로컬 `.dev.vars` 전용. 프로덕션 [vars]에 넣지 말 것.
 

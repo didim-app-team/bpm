@@ -57,7 +57,7 @@ org Cloudflare 계정으로 GH Actions 배포 · `https://bpm.didim.app` 스모�
 
 ## M3 — 메일·admin 운영 마무리
 
-- [x] 발신 도메인·벤더 — Cloudflare Email (`[[send_email]]` name=`EMAIL`); `MAIL_FROM=noreply@didim.app` (didim.com 미온보딩)
+- [x] 발신 도메인·벤더 — Cloudflare Email (`[[send_email]]` name=`EMAIL`); `MAIL_FROM=hitl@didim.app` (org HITL From · factory `HITL_MAIL_FROM`와 동일)
 - [x] 실 `ADMIN_EMAILS` 반영 — `suyoo@didim.com`, `shkim@didim.com`
 - [ ] (선택) Zero Trust Access — Exclude 기본; 필요 시 별도 티켓
 
