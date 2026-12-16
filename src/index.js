@@ -119,9 +119,16 @@ async function requestCode(req, env) {
   let via;
   try { via = await sendMail(env, email, subject, text, html); }
   catch (e) {
-    console.error('mail error', e);
+    const code = e && typeof e === 'object' && 'code' in e ? String(e.code) : '';
+    console.error('mail error', code || '', e);
     await env.DB.prepare('DELETE FROM login_codes WHERE email = ?').bind(email).run();
-    return fail('메일을 보내지 못했습니다. 관리자에게 문의하세요', 502);
+    // code는 CF Email Service 진단용(E_*); 본문/주소는 넣지 않음
+    return fail(
+      code
+        ? `메일을 보내지 못했습니다 (${code}). 관리자에게 문의하세요`
+        : '메일을 보내지 못했습니다. 관리자에게 문의하세요',
+      502,
+    );
   }
   return json({ ok: true, ...(via === 'dev' ? { devCode: code } : {}) });
 }
