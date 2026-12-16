@@ -18,6 +18,13 @@ npm run dev   # http://localhost:8787
 
 `DEV_SHOW_CODE=1`이면 메일 대신 화면에 로그인 코드가 보입니다. **배포 환경에는 넣지 마세요.** `.dev.vars`는 로컬 전용입니다.
 
+## E2E (로컬)
+
+```bash
+npm run test:e2e:install   # 최초 1회 Chromium
+npm run test:e2e           # 로그인 코드 + 현황 보드 스모크
+```
+
 ## 배포
 
 GitHub Actions(권장): `.github/workflows/deploy.yml` — `main` push 또는 `workflow_dispatch`.  
