@@ -33,8 +33,12 @@ function getCookie(req, name) {
   }
   return null;
 }
-const sessionCookie = (token, maxAge) =>
-  `sid=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+/** Secure는 HTTPS(또는 배포)에서만. 로컬 wrangler(http://localhost) E2E·DEV_SHOW_CODE용. */
+const sessionCookie = (token, maxAge, secure) => {
+  const parts = [`sid=${token || ''}`, 'Path=/', 'HttpOnly', 'SameSite=Lax', `Max-Age=${maxAge}`];
+  if (secure) parts.push('Secure');
+  return parts.join('; ');
+};
 
 async function readJson(req) {
   if (!(req.headers.get('content-type') || '').includes('application/json')) throw new HttpError('JSON 요청만 받습니다', 415);
@@ -122,7 +126,7 @@ async function requestCode(req, env) {
   return json({ ok: true, ...(via === 'dev' ? { devCode: code } : {}) });
 }
 
-async function verifyCode(req, env) {
+async function verifyCode(req, env, secureCookie) {
   const body = await readJson(req);
   const email = normalizeEmail(env, body.email);
   const code = clean(body.code, 10);
@@ -157,7 +161,7 @@ async function verifyCode(req, env) {
     env.DB.prepare('UPDATE users SET last_login = ? WHERE id = ?').bind(now(), user.id),
     env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now()),
   ]);
-  return json({ ok: true }, 200, { 'set-cookie': sessionCookie(token, maxAge) });
+  return json({ ok: true }, 200, { 'set-cookie': sessionCookie(token, maxAge, secureCookie) });
 }
 
 // ───────────────────────── 프로젝트 ─────────────────────────
@@ -238,6 +242,7 @@ async function api(req, env, url) {
   const path = url.pathname.replace(/\/+$/, '');
   const m = req.method;
   const user = await currentUser(req, env);
+  const secureCookie = url.protocol === 'https:';
   let r;
 
   // CSRF 보호: 상태를 바꾸는 요청은 같은 출처에서만
@@ -248,10 +253,10 @@ async function api(req, env, url) {
 
   if (path === '/api/config' && m === 'GET') return json({ domain: domainOf(env), roles: ROLES, stageNames: STAGE_NAMES, process: PROCESS });
   if (path === '/api/auth/request' && m === 'POST') return requestCode(req, env);
-  if (path === '/api/auth/verify' && m === 'POST') return verifyCode(req, env);
+  if (path === '/api/auth/verify' && m === 'POST') return verifyCode(req, env, secureCookie);
   if (path === '/api/auth/logout' && m === 'POST') {
     if (user) await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(user.tokenHash).run();
-    return json({ ok: true }, 200, { 'set-cookie': sessionCookie('', 0) });
+    return json({ ok: true }, 200, { 'set-cookie': sessionCookie('', 0, secureCookie) });
   }
 
   if (path === '/api/me' && m === 'GET') {

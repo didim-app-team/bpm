@@ -32,6 +32,10 @@ npm run db:init:local   # 로컬 D1 스키마
 npm run dev             # http://localhost:8787
 npm run db:init         # remote D1 (배포 계정)
 npm run deploy          # wrangler deploy
+npm run test:e2e:install
+npm run test:e2e        # Playwright (로그인 DEV_SHOW_CODE + 현황 보드)
 ```
 
-로컬 메일 없이: `.dev.vars`에 `DEV_SHOW_CODE=1` + `ADMIN_EMAILS=…` (README quickstart).
+로컬 메일 없이: `.dev.vars`에 `DEV_SHOW_CODE=1` + `ADMIN_EMAILS=…` (README quickstart).  
+E2E는 webServer가 `.dev.vars`·`db:init:local`·`wrangler dev --config ./wrangler.toml`를 기동한다.  
+(공장 트리 아래에 checkout된 경우 상위 `.wrangler/deploy` 리다이렉트를 피하려면 `--config` 유지.)
