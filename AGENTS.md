@@ -37,4 +37,4 @@ This file provides guidance to AI coding assistants (Claude Code, Codex, Gemini,
 
 ## 3. Status
 
-**M1** Cloudflare 배포 워크플로·D1 id·custom domain 반영 완료(PR #1). **M2** L0 문서 first-draft 진행/완료 대상. 다음은 메일·`ADMIN_EMAILS` 운영(M3) · E2E(M4). 로컬: `npm install` → `.dev.vars` + `npm run db:init:local` → `npm run dev`. 배포: `main` push 또는 `gh workflow run deploy.yml`. 프로덕션: https://bpm.didim.app .
+**M1** Cloudflare 배포 완료. **M2** L0 문서 first-draft 완료. **M3** Cloudflare Email + 실 `ADMIN_EMAILS` 반영(본 브랜치). 다음: E2E(M4). 로컬: `npm install` → `.dev.vars` + `npm run db:init:local` → `npm run dev`. 배포: `main` push 또는 `gh workflow run deploy.yml`. 프로덕션: https://bpm.didim.app .
