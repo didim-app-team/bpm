@@ -16,6 +16,7 @@ bpm 수행 계획. 계약 정본은 [ARCHITECTURE.md](ARCHITECTURE.md).
 | 2026-12 | 프로덕션 호스트 = `bpm.didim.app` custom domain | wrangler `[[routes]]` |
 | 2026-12 | CI 배포 = `.github/workflows/deploy.yml` (main push · workflow_dispatch), org `CLOUDFLARE_*` | PR #1 |
 | 2026-12 | 메일 벤더 최종 계약은 별도(CF Email 또는 Resend) | milestone Non-goals |
+| 2026-12-18 | Cloudflare Zero Trust Access 미적용 (Exclude 유지) | 로그인은 email 발송 token만 · 암호 없음 — Eric |
 
 순서: **M0(업로드) → M1(Cloudflare 배포) → M2(문서) → M3(메일·admin 운영) → M4(E2E)**.
 
@@ -59,7 +60,7 @@ org Cloudflare 계정으로 GH Actions 배포 · `https://bpm.didim.app` 스모�
 
 - [x] 발신 도메인·벤더 — Cloudflare Email (`[[send_email]]` name=`EMAIL`); `MAIL_FROM=hitl@didim.app` (org HITL From · factory `HITL_MAIL_FROM`와 동일)
 - [x] 실 `ADMIN_EMAILS` 반영 — `suyoo@didim.com`, `shkim@didim.com`
-- [ ] (선택) Zero Trust Access — Exclude 기본; 필요 시 별도 티켓
+- [-] (선택) Zero Trust Access — won't-do: Exclude 유지; email token 로그인만(암호 없음) — Eric 2026-12-18
 
 ---
 
