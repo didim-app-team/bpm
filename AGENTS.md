@@ -15,6 +15,7 @@ This file provides guidance to AI coding assistants (Claude Code, Codex, Gemini,
 | `README.md` | 저장소 방문자용 소개 + 로컬 quickstart | 루트 |
 | `ROADMAP.md` | 수행 계획(마일스톤·순서·미결정 항목) | 루트 |
 | `src/DESIGN.md` | Worker·process *내부* 설계 + `## Commands` | `src/` |
+| `e2e/DESIGN.md` | Playwright harness 내부 + 실패→기능 티켓 분리 절차 | `e2e/` |
 | `schema.sql` | D1 테이블 정본 | 루트 |
 | `wrangler.toml` | Worker·D1·Assets·custom domain·vars | 루트 |
 | `public/` | 정적 UI (Assets) | `public/` |
@@ -37,4 +38,4 @@ This file provides guidance to AI coding assistants (Claude Code, Codex, Gemini,
 
 ## 3. Status
 
-**M1** Cloudflare 배포 완료. **M2** L0 문서 first-draft 완료. **M3** Cloudflare Email + 실 `ADMIN_EMAILS` 반영(본 브랜치). 다음: E2E(M4). 로컬: `npm install` → `.dev.vars` + `npm run db:init:local` → `npm run dev`. 배포: `main` push 또는 `gh workflow run deploy.yml`. 프로덕션: https://bpm.didim.app .
+**M1–M3** 완료. **M4** E2E 골격 완료(증거 + 실패→기능 티켓 분리 절차). 로컬: `npm install` → `.dev.vars` + `npm run db:init:local` → `npm run dev`. E2E: `npm run test:e2e`. 배포: `main` push 또는 `gh workflow run deploy.yml`. 프로덕션: https://bpm.didim.app .
